@@ -3,7 +3,7 @@ import {observeAuth,getUserProfile,logoutUser} from './auth.js';
 import {collection,doc,getDocs,getDoc,addDoc,setDoc,updateDoc,deleteDoc,query,where,orderBy,serverTimestamp,limit,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const $=s=>document.querySelector(s), rupiah=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user,profile,isAdmin=false,settings={};
+let user,profile,isAdmin=false,settings={},editingProduct=null;
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),3200)}
 function showTab(id){document.querySelectorAll('[data-panel]').forEach(x=>x.hidden=x.dataset.panel!==id);document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));history.replaceState(null,'','#'+id);if(id==='orders')loadOrders();if(id==='topup')loadTopups();if(id==='admin'&&isAdmin)loadAdmin();}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.jump)));
@@ -15,9 +15,122 @@ $('#topupForm').addEventListener('submit',async e=>{e.preventDefault();const amo
 async function loadTopups(){let b=$('#topupsList');b.innerHTML='Memuat...';try{let s=await getDocs(query(collection(db,'topups'),where('userId','==',user.uid),limit(30)));let a=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.createdAt?.seconds||0)-(x.createdAt?.seconds||0));b.innerHTML=a.length?a.map(t=>`<article class="data-card"><div><b>${rupiah(t.amount)}</b><small>${esc(t.method)} · ${esc(t.reference||'-')}</small></div><span class="status-pill ${esc(t.status)}">${esc(t.status)}</span></article>`).join(''):'<div class="empty-state">Belum ada permintaan isi saldo.</div>'}catch(e){b.textContent=e.message}}
 async function loadAdmin(){await Promise.all([loadProductsAdmin(),loadTopupsAdmin(),loadResellerAdmin(),loadOrders()]);}
 async function loadProductsAdmin(){const b=$('#adminProducts');try{let s=await getDocs(query(collection(db,'products'),limit(100)));let a=s.docs.map(d=>({id:d.id,...d.data()}));b.innerHTML=a.map(p=>`<article class="data-card"><div><b>${esc(p.name)}</b><small>${rupiah(p.price)} · stok ${p.stock} · ${p.active?'Aktif':'Nonaktif'}</small></div><div class="data-right"><button class="mini-btn" data-edit-product="${p.id}">Edit</button><button class="mini-btn danger" data-delete-product="${p.id}">Hapus</button></div></article>`).join('')||'<div class="empty-state">Belum ada produk. Tambahkan produk pertama.</div>';b.querySelectorAll('[data-edit-product]').forEach(x=>x.onclick=()=>editProduct(a.find(p=>p.id===x.dataset.editProduct)));b.querySelectorAll('[data-delete-product]').forEach(x=>x.onclick=async()=>{if(confirm('Hapus produk ini?')){await deleteDoc(doc(db,'products',x.dataset.deleteProduct));loadProductsAdmin();toast('Produk dihapus.')}})}catch(e){b.textContent='Gagal: '+e.message}}
-function editProduct(p){$('#productId').value=p?.id||'';$('#productName').value=p?.name||'';$('#productCategory').value=p?.category||'Lainnya';$('#productPrice').value=p?.price??'';$('#productStock').value=p?.stock??0;$('#productDescription').value=p?.description||'';$('#productIcon').value=p?.icon||'✦';$('#productActive').checked=p?.active??true;$('#productFormTitle').textContent=p?'Edit Produk':'Tambah Produk';$('#productForm').scrollIntoView({behavior:'smooth'});}
-$('#addProduct').onclick=()=>editProduct(null);
-$('#productForm').addEventListener('submit',async e=>{e.preventDefault();let id=$('#productId').value;let data={name:$('#productName').value.trim(),category:$('#productCategory').value.trim(),price:Number($('#productPrice').value),stock:Number($('#productStock').value),description:$('#productDescription').value.trim(),icon:$('#productIcon').value.trim()||'✦',active:$('#productActive').checked,updatedAt:serverTimestamp()};try{if(!data.name||data.price<0||data.stock<0)throw Error('Data produk tidak valid');if(id)await updateDoc(doc(db,'products',id),data);else await addDoc(collection(db,'products'),{...data,sortOrder:Date.now(),createdAt:serverTimestamp()});e.target.reset();$('#productId').value='';toast('Produk disimpan.');loadProductsAdmin()}catch(err){toast('Gagal menyimpan: '+err.message)}});
+
+function editProduct(p) {
+  editingProduct = p || null;
+
+  $('#productId').value = p?.id || '';
+  $('#productName').value = p?.name || '';
+  $('#productCategory').value = p?.category || 'Lainnya';
+  $('#productPrice').value = p?.price ?? '';
+  $('#productStock').value = p?.stock ?? 0;
+  $('#productDescription').value = p?.description || '';
+  $('#productIcon').value = p?.icon || '✦';
+  $('#productActive').checked = p?.active ?? true;
+
+  $('#productImage').value = '';
+
+  $('#productImagePreview').hidden = !p?.imageUrl;
+  if (p?.imageUrl) {
+    $('#productImagePreviewImg').src = p.imageUrl;
+  }
+
+  $('#productFormTitle').textContent = p ? 'Edit Produk' : 'Tambah Produk';
+  $('#productForm').scrollIntoView({ behavior: 'smooth' });
+}
+
+$('#addProduct').onclick = () => editProduct(null);
+
+$('#productImage').addEventListener('change', () => {
+  const file = $('#productImage').files[0];
+  if (!file) return;
+
+  if (file.size > 5 * 1024 * 1024) {
+    toast('Foto maksimal 5 MB.');
+    $('#productImage').value = '';
+    return;
+  }
+
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+    toast('Format foto harus JPG, PNG, atau WebP.');
+    $('#productImage').value = '';
+    return;
+  }
+
+  $('#productImagePreviewImg').src = URL.createObjectURL(file);
+  $('#productImagePreview').hidden = false;
+});
+
+$('#productForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const id = $('#productId').value;
+  const file = $('#productImage').files[0];
+
+  const data = {
+    name: $('#productName').value.trim(),
+    category: $('#productCategory').value.trim(),
+    price: Number($('#productPrice').value),
+    stock: Number($('#productStock').value),
+    description: $('#productDescription').value.trim(),
+    icon: $('#productIcon').value.trim() || '✦',
+    active: $('#productActive').checked,
+    imageUrl: editingProduct?.imageUrl || '',
+    imagePublicId: editingProduct?.imagePublicId || '',
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    if (!data.name || data.price < 0 || data.stock < 0) {
+      throw Error('Data produk tidak valid.');
+    }
+
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) throw Error('Foto maksimal 5 MB.');
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+        throw Error('Format foto tidak didukung.');
+      }
+
+      toast('Sedang mengunggah foto...');
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', 'jean-products');
+
+      const response = await fetch(
+        'https://api.cloudinary.com/v1_1/dnvc6bf8/image/upload',
+        { method: 'POST', body: formData }
+      );
+
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error?.message || 'Upload gagal.');
+
+      data.imageUrl = result.secure_url;
+      data.imagePublicId = result.public_id;
+    }
+
+    if (id) {
+      await updateDoc(doc(db, 'products', id), data);
+    } else {
+      await addDoc(collection(db, 'products'), {
+        ...data,
+        sortOrder: Date.now(),
+        createdAt: serverTimestamp()
+      });
+    }
+
+    e.target.reset();
+    $('#productId').value = '';
+    $('#productImagePreview').hidden = true;
+    editingProduct = null;
+
+    toast('Produk dan foto berhasil disimpan!');
+    loadProductsAdmin();
+
+  } catch (err) {
+    toast('Gagal menyimpan: ' + err.message);
+  }
+});
 
 async function loadResellerAdmin(){const b=$('#adminResellers');try{const s=await getDocs(query(collection(db,'reseller_requests'),where('status','==','pending'),limit(100)));const a=s.docs.map(d=>({id:d.id,...d.data()}));b.innerHTML=a.map(r=>`<article class="data-card"><div><b>${esc(r.userName)}</b><small>${esc(r.email)} · ${esc(r.note||'Tanpa catatan')}</small></div><div class="data-right"><button class="mini-btn" data-reseller-ok="${r.id}">Setujui</button><button class="mini-btn danger" data-reseller-no="${r.id}">Tolak</button></div></article>`).join('')||'<div class="empty-state">Tidak ada pengajuan reseller.</div>';b.querySelectorAll('[data-reseller-ok]').forEach(x=>x.onclick=()=>resolveReseller(x.dataset.resellerOk,true,a.find(r=>r.id===x.dataset.resellerOk)));b.querySelectorAll('[data-reseller-no]').forEach(x=>x.onclick=()=>resolveReseller(x.dataset.resellerNo,false,a.find(r=>r.id===x.dataset.resellerNo)));}catch(e){b.textContent='Gagal: '+e.message}}
 async function resolveReseller(id,ok,r){if(!confirm(ok?'Setujui pengajuan reseller?':'Tolak pengajuan reseller?'))return;try{await updateDoc(doc(db,'reseller_requests',id),{status:ok?'approved':'rejected',reviewedAt:serverTimestamp(),reviewedBy:user.uid});await updateDoc(doc(db,'profiles',r.userId),{resellerApproved:ok,resellerPending:false,updatedAt:serverTimestamp()});toast('Pengajuan reseller diproses.');loadResellerAdmin()}catch(e){toast('Gagal: '+e.message)}}
