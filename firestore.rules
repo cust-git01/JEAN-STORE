@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function profileExists() { return signedIn() && exists(/databases/$(database)/documents/profiles/$(request.auth.uid)); }
+    function myProfile() { return get(/databases/$(database)/documents/profiles/$(request.auth.uid)); }
+    function isAdmin() { return profileExists() && myProfile().data.role in ['admin', 'owner']; }
+    function isOwner() { return profileExists() && myProfile().data.role == 'owner'; }
+
+    match /profiles/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.role == 'customer';
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow update: if signedIn() && (
+        (request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','updatedAt','referralCode'])) ||
+        (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','updatedAt','resellerApproved','resellerPending'])) ||
+        isOwner()
+      );
+      allow delete: if isOwner();
+    }
+
+    match /products/{id} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    match /orders/{id} {
+      allow create: if signedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.quantity is int && request.resource.data.quantity >= 1 && request.resource.data.quantity <= 50 &&
+        request.resource.data.unitPrice is number && request.resource.data.total == request.resource.data.unitPrice * request.resource.data.quantity &&
+        exists(/databases/$(database)/documents/products/$(request.resource.data.productId)) &&
+        get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.active == true &&
+        get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.price == request.resource.data.unitPrice &&
+        get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.stock >= request.resource.data.quantity;
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    match /topups/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid &&
+        request.resource.data.amount is int && request.resource.data.amount >= 5000 &&
+        request.resource.data.status == 'pending';
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+    match /reseller_requests/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'pending';
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+    match /settings/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
