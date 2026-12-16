@@ -1,5 +1,5 @@
 import { db, auth } from './firebase-config.js';
-import { collection, getDocs, query, where, limit } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { collection, getDocs, query, where, limit, orderBy } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 
 const $ = s => document.querySelector(s);
@@ -45,6 +45,8 @@ async function load() {
     grid.innerHTML = `<div class="empty-state">Katalog belum dapat dimuat. Pastikan Firestore Rules sudah dipasang.<small>${esc(e.message)}</small></div>`;
   }
 }
+
+async function loadStoreReviews(){try{const snap=await getDocs(query(collection(db,'reviews'),orderBy('createdAt','desc'),limit(100)));const rows=snap.docs.map(d=>d.data());const el=$('#storeRatingSummary'),list=$('#topStoreReviews');if(!el||!list)return;if(!rows.length){el.textContent='Belum ada ulasan pelanggan.';list.innerHTML='';return;}const avg=rows.reduce((n,r)=>n+Number(r.rating||0),0)/rows.length;el.innerHTML=`<strong>${avg.toFixed(1)} / 5 ★</strong><span>${rows.length} ulasan terverifikasi</span>`;rows.sort((a,b)=>Number(b.rating)-Number(a.rating)||(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));list.innerHTML=rows.slice(0,3).map(r=>`<article class="review-card"><b>${esc(r.userName||'Pelanggan')}</b><span>${'★'.repeat(Number(r.rating)||0)}${'☆'.repeat(5-(Number(r.rating)||0))}</span><p>${esc(r.comment||'Transaksi berjalan baik.')}</p></article>`).join('');}catch(e){const el=$('#storeRatingSummary');if(el)el.textContent='Rating toko belum dapat dimuat.';}}
 
 function render() {
   const grid = $('#productGrid');

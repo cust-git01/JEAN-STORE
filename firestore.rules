@@ -50,6 +50,9 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow update, delete: if isAdmin();
     }
+    match /vouchers/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /reviews/{id} { allow read: if true; allow write: if false; }
+    match /referral_rewards/{id} { allow read: if signedIn() && (resource.data.newUserId == request.auth.uid || resource.data.inviterId == request.auth.uid); allow write: if false; }
     match /settings/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();

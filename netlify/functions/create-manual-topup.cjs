@@ -8,6 +8,7 @@ exports.handler = async event => {
     const body = parseBody(event);
     const amount = Number(body.amount);
     const reference = String(body.reference || '').trim().slice(0, 200);
+    const method = ['Manual QRIS','Transfer bank','E-wallet','QRIS','Lainnya'].includes(body.method) ? String(body.method) : 'Manual QRIS';
 
     if (!Number.isSafeInteger(amount) || amount < 5000 || amount > 10000000)
       throw Object.assign(new Error('Nominal top-up minimal Rp5.000 dan maksimal Rp10.000.000.'), { statusCode: 400 });
@@ -18,7 +19,7 @@ exports.handler = async event => {
       userId: uid,
       userName: String(profile.displayName || 'Member').slice(0, 100),
       amount,
-      method: 'Manual QRIS',
+      method,
       reference,
       status: 'pending',
       createdAt: fb.firestore.FieldValue.serverTimestamp()

@@ -61,3 +61,5 @@ body{background-image:linear-gradient(#090909d9,#090909ef),url('../img/jean-bg.p
 .category-option:active {
   transform: scale(.97);
 }
+
+.store-rating{margin:48px 0}.rating-summary{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:20px;border:1px solid #383838;border-radius:16px;background:#111}.rating-summary strong{font-size:28px;color:#ffd45a}.review-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}.review-card{padding:18px;border:1px solid #333;border-radius:14px;background:#101010}.review-card span{display:block;color:#ffd45a;margin-top:5px}.review-card p{color:#bbb;margin-bottom:0}

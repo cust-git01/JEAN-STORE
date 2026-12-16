@@ -10,6 +10,7 @@ exports.handler = async event => {
     const quantity = Number(body.quantity);
     const paymentMethod = String(body.paymentMethod || '');
     const note = String(body.note || '').trim().slice(0, 500);
+    const voucherCode = String(body.voucherCode || '').trim().toUpperCase();
 
     if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 50)
       throw Object.assign(new Error('Produk atau jumlah pesanan tidak valid.'), { statusCode: 400 });
@@ -20,9 +21,10 @@ exports.handler = async event => {
     const productRef = db.collection('products').doc(productId);
     const profileRef = db.collection('profiles').doc(uid);
     const orderRef = db.collection('orders').doc();
+    const voucherRef = voucherCode ? db.collection('vouchers').doc(voucherCode) : null;
 
     const result = await db.runTransaction(async tx => {
-      const [productSnap, memberSnap] = await Promise.all([tx.get(productRef), tx.get(profileRef)]);
+      const [productSnap, memberSnap, voucherSnap] = await Promise.all([tx.get(productRef), tx.get(profileRef), voucherRef ? tx.get(voucherRef) : Promise.resolve(null)]);
       if (!productSnap.exists || !memberSnap.exists) throw new Error('Produk atau profil tidak ditemukan.');
 
       const product = productSnap.data();
@@ -35,7 +37,18 @@ exports.handler = async event => {
       if (!Number.isInteger(stock) || stock < quantity)
         throw new Error('Stok produk tidak mencukupi.');
 
-      const total = price * quantity;
+      let total = price * quantity;
+      let discount = 0;
+      if (voucherRef) {
+        if (!voucherSnap.exists) throw new Error('Kode voucher tidak ditemukan.');
+        const v = voucherSnap.data(); const now = Date.now();
+        if (v.active !== true || (v.expiresAt && v.expiresAt.toMillis && v.expiresAt.toMillis() < now) || (Number(v.usageLimit||0)>0 && Number(v.usedCount||0)>=Number(v.usageLimit))) throw new Error('Voucher sudah tidak berlaku.');
+        if (total < Number(v.minPurchase||0)) throw new Error('Belanja belum memenuhi minimum voucher.');
+        discount = v.type === 'percent' ? Math.floor(total * Math.min(100,Math.max(0,Number(v.value)||0))/100) : Math.min(total,Math.max(0,Number(v.value)||0));
+        if (v.maxDiscount) discount = Math.min(discount,Number(v.maxDiscount));
+        total -= discount;
+        tx.update(voucherRef,{usedCount:fb.firestore.FieldValue.increment(1)});
+      }
       if (!Number.isSafeInteger(total)) throw new Error('Total pesanan tidak valid.');
 
       const balance = Number(member.balance || 0);
@@ -61,6 +74,7 @@ exports.handler = async event => {
         productName: String(product.name || 'Produk').slice(0, 160),
         unitPrice: price,
         quantity,
+        subtotal: price * quantity, discount, voucherCode: voucherCode || null,
         total,
         note,
         paymentMethod,

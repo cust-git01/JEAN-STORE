@@ -1,0 +1,6 @@
+const { response, parseBody, requireUser, fail } = require('./_shared/firebase.cjs');
+exports.handler=async event=>{if(event.httpMethod==='OPTIONS')return response(204,{});if(event.httpMethod!=='POST')return response(405,{success:false,message:'Method tidak diizinkan.'});try{
+ const {fb,uid,profile}=await requireUser(event);const {orderId,rating,comment}=parseBody(event);const stars=Number(rating);if(!orderId||!Number.isInteger(stars)||stars<1||stars>5)throw Object.assign(new Error('Rating tidak valid.'),{statusCode:400});
+ const db=fb.firestore(),oref=db.collection('orders').doc(String(orderId)),rref=db.collection('reviews').doc(String(orderId));
+ await db.runTransaction(async tx=>{const os=await tx.get(oref),rs=await tx.get(rref);if(!os.exists||os.data().userId!==uid||os.data().status!=='completed')throw new Error('Ulasan hanya untuk pesanan selesai milikmu.');if(rs.exists)throw new Error('Pesanan ini sudah diberi ulasan.');tx.create(rref,{orderId:String(orderId),userId:uid,userName:String(profile.displayName||'Pelanggan').slice(0,60),rating:stars,comment:String(comment||'').trim().slice(0,500),createdAt:fb.firestore.FieldValue.serverTimestamp()});});return response(200,{success:true,message:'Terima kasih atas ulasanmu.'});
+}catch(e){return fail(e)}};
