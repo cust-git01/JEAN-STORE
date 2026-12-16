@@ -1,51 +1,193 @@
 import { db, auth } from './firebase-config.js';
-import { collection, getDocs, query, where, orderBy, limit } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { collection, getDocs, query, where, limit } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+
 const $ = s => document.querySelector(s);
 const rupiah = n => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
-let products=[];
+let products = [];
+let selectedProduct = null;
+let checkoutQty = 1;
+let paymentMethod = 'admin';
+
+function esc(v='') {
+  return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 
 function card(p) {
   return `
     <article class="product-card">
-
-      ${p.imageUrl ? `
-        <div class="product-image-wrap">
-          <img
-            class="product-image"
-            src="${esc(p.imageUrl)}"
-            alt="${esc(p.name || 'Foto produk')}"
-            loading="lazy">
-        </div>
-      ` : ''}
-
+      ${p.imageUrl ? `<div class="product-image-wrap"><img class="product-image" src="${esc(p.imageUrl)}" alt="${esc(p.name || 'Foto produk')}" loading="lazy"></div>` : ''}
       <div class="product-top">
         <span class="product-symbol">${esc(p.icon || '✦')}</span>
-        <span class="stock ${Number(p.stock)>0?'':'empty'}">
-          ${Number(p.stock)>0?`${p.stock} tersedia`:'Stok habis'}
-        </span>
+        <span class="stock ${Number(p.stock)>0?'':'empty'}">${Number(p.stock)>0?`${p.stock} tersedia`:'Stok habis'}</span>
       </div>
-
       <div class="product-copy">
         <span class="tag">${esc(p.category || 'Produk digital')}</span>
         <h3>${esc(p.name || 'Produk')}</h3>
         <p>${esc(p.description || 'Produk digital JEAN STORE')}</p>
       </div>
-
       <div class="product-bottom">
         <strong>${rupiah(p.price)}</strong>
-        <button class="button button-primary buy-btn"
-          data-buy="${p.id}"
-          ${Number(p.stock)<=0?'disabled':''}>
-          Beli sekarang
-        </button>
+        <button class="button button-primary buy-btn" data-buy="${esc(p.id)}" ${Number(p.stock)<=0?'disabled':''}>Beli sekarang</button>
       </div>
-    </article>
-  `;
+    </article>`;
 }
 
-function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function load(){const grid=$('#productGrid'); if(!grid)return;grid.innerHTML='<div class="empty-state">Memuat katalog...</div>';try{const snap=await getDocs(query(collection(db,'products'),where('active','==',true),limit(100)));products=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));render();}catch(e){grid.innerHTML=`<div class="empty-state">Katalog belum dapat dimuat. Pastikan Firestore Rules sudah dipasang.<small>${esc(e.message)}</small></div>`}}
-function render(){const grid=$('#productGrid');if(!grid)return;const term=($('#searchProduct')?.value||'').toLowerCase();const cat=$('#categoryFilter')?.value||'all';const list=products.filter(p=>(cat==='all'||(p.category||'').toLowerCase()===cat.toLowerCase())&&(`${p.name} ${p.description} ${p.category}`.toLowerCase().includes(term)));grid.innerHTML=list.length?list.map(card).join(''):'<div class="empty-state">Produk belum tersedia untuk pencarian ini.</div>';$('#catalogCount').textContent=products.length;grid.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>buy(b.dataset.buy)));}
-async function buy(id){const p=products.find(x=>x.id===id);if(!p)return;if(!auth.currentUser){location.href='./login.html?next=dashboard';return;}const qtyRaw=prompt(`Pesan ${p.name}\nHarga: ${rupiah(p.price)}\nJumlah yang ingin dibeli (1-${Math.min(50,Number(p.stock)||0)}):`,'1');if(qtyRaw===null)return;const qty=Number(qtyRaw);if(!Number.isInteger(qty)||qty<1||qty>50||qty>Number(p.stock)){alert('Jumlah tidak valid atau stok tidak cukup.');return;}const note=prompt('Catatan pesanan (opsional):','')||'';try{const {addDoc,serverTimestamp}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');const ref=await addDoc(collection(db,'orders'),{userId:auth.currentUser.uid,userName:auth.currentUser.displayName||'Customer',userEmail:auth.currentUser.email||'',productId:p.id,productName:p.name,unitPrice:Number(p.price),quantity:qty,total:Number(p.price)*qty,note,status:'pending',createdAt:serverTimestamp()});alert(`Pesanan berhasil dibuat!\nID: ${ref.id}\nTotal: ${rupiah(Number(p.price)*qty)}\nLanjutkan ke halaman Pesanan untuk instruksi admin.`);location.href='./dashboard.html#orders';}catch(e){alert('Pesanan gagal dibuat: '+e.message)}}
-$('#searchProduct')?.addEventListener('input',render);$('#categoryFilter')?.addEventListener('change',render);$('#refreshCatalog')?.addEventListener('click',load);onAuthStateChanged(auth,u=>{const el=$('#navAccount');if(el)el.textContent=u?'Dashboard':'Masuk';if(el)el.href=u?'./dashboard.html':'./login.html'});load();
+async function load() {
+  const grid = $('#productGrid');
+  if (!grid) return;
+  grid.innerHTML = '<div class="empty-state">Memuat katalog...</div>';
+  try {
+    const snap = await getDocs(query(collection(db,'products'),where('active','==',true),limit(100)));
+    products = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));
+    render();
+  } catch(e) {
+    grid.innerHTML = `<div class="empty-state">Katalog belum dapat dimuat. Pastikan Firestore Rules sudah dipasang.<small>${esc(e.message)}</small></div>`;
+  }
+}
+
+function render() {
+  const grid = $('#productGrid');
+  if (!grid) return;
+  const term = ($('#searchProduct')?.value||'').toLowerCase();
+  const cat = $('#categoryFilter')?.value||'all';
+  const list = products.filter(p=>(cat==='all'||(p.category||'').toLowerCase()===cat.toLowerCase())&&(`${p.name} ${p.description} ${p.category}`.toLowerCase().includes(term)));
+  grid.innerHTML = list.length ? list.map(card).join('') : '<div class="empty-state">Produk belum tersedia untuk pencarian ini.</div>';
+  if ($('#catalogCount')) $('#catalogCount').textContent = products.length;
+  grid.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>openCheckout(b.dataset.buy)));
+}
+
+function ensureModal() {
+  if ($('#checkoutModal')) return;
+  document.body.insertAdjacentHTML('beforeend', `
+  <div class="checkout-overlay" id="checkoutModal" aria-hidden="true">
+    <section class="checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+      <button class="checkout-close" type="button" aria-label="Tutup" id="checkoutClose">×</button>
+      <div class="checkout-kicker"><span></span> JEAN STORE CHECKOUT</div>
+      <h2 id="checkoutTitle">Selesaikan pesanan</h2>
+      <p class="checkout-subtitle">Periksa produk dan pilih metode pembayaran.</p>
+      <div class="checkout-product">
+        <div class="checkout-product-icon" id="checkoutIcon">✦</div>
+        <div class="checkout-product-info"><strong id="checkoutName">Produk</strong><small id="checkoutCategory">Produk digital</small><b id="checkoutUnitPrice">Rp0</b></div>
+      </div>
+      <label class="checkout-label" for="checkoutQty">Jumlah produk</label>
+      <div class="checkout-qty">
+        <button type="button" id="qtyMinus" aria-label="Kurangi jumlah">−</button>
+        <input id="checkoutQty" type="number" min="1" max="50" value="1" inputmode="numeric">
+        <button type="button" id="qtyPlus" aria-label="Tambah jumlah">+</button>
+        <span id="checkoutStock">Stok 0</span>
+      </div>
+      <label class="checkout-label">Metode pembayaran</label>
+      <div class="checkout-methods">
+        <button type="button" class="checkout-method active" data-method="admin"><span class="method-icon">✉</span><span><b>Bayar Admin</b><small>Admin mengirim instruksi pembayaran</small></span><i>✓</i></button>
+        <button type="button" class="checkout-method" data-method="balance"><span class="method-icon">◆</span><span><b>Saldo JEAN STORE</b><small>Bayar langsung dari saldo akun</small></span><i>✓</i></button>
+      </div>
+      <label class="checkout-label" for="checkoutVoucher">Kode voucher <em>Opsional</em></label>
+      <input class="checkout-input" id="checkoutVoucher" type="text" placeholder="Masukkan kode voucher">
+      <label class="checkout-label" for="checkoutNote">Catatan pesanan <em>Opsional</em></label>
+      <textarea class="checkout-input checkout-note" id="checkoutNote" rows="2" placeholder="Tulis detail tambahan jika ada..."></textarea>
+      <div class="checkout-total"><span>Total pembayaran</span><strong id="checkoutTotal">Rp0</strong></div>
+      <p class="checkout-error" id="checkoutError" role="alert"></p>
+      <button class="button button-primary checkout-submit" id="checkoutSubmit" type="button">Konfirmasi pesanan <span>↗</span></button>
+      <p class="checkout-footnote">Pesanan diproses setelah konfirmasi berhasil.</p>
+    </section>
+  </div>`);
+  const modal = $('#checkoutModal');
+  $('#checkoutClose').addEventListener('click', closeCheckout);
+  modal.addEventListener('click', e=>{ if(e.target===modal) closeCheckout(); });
+  $('#qtyMinus').addEventListener('click',()=>setQty(checkoutQty-1));
+  $('#qtyPlus').addEventListener('click',()=>setQty(checkoutQty+1));
+  $('#checkoutQty').addEventListener('input',e=>setQty(Number(e.target.value),false));
+  modal.querySelectorAll('[data-method]').forEach(btn=>btn.addEventListener('click',()=>{
+    paymentMethod=btn.dataset.method;
+    modal.querySelectorAll('[data-method]').forEach(x=>x.classList.toggle('active',x===btn));
+  }));
+  $('#checkoutSubmit').addEventListener('click',submitCheckout);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCheckout();});
+}
+
+function setQty(value, updateInput=true) {
+  if (!selectedProduct) return;
+  const max = Math.min(50,Math.max(1,Number(selectedProduct.stock)||1));
+  checkoutQty = Math.max(1,Math.min(max,Number.isFinite(value)?Math.floor(value):1));
+  if (updateInput) $('#checkoutQty').value = checkoutQty;
+  $('#checkoutTotal').textContent = rupiah(Number(selectedProduct.price||0)*checkoutQty);
+  $('#checkoutError').textContent = '';
+}
+
+function openCheckout(id) {
+  const p = products.find(x=>x.id===id);
+  if (!p) return;
+  if (!auth.currentUser) { location.href='./login.html?next=dashboard'; return; }
+  if (Number(p.stock)<=0) return;
+  selectedProduct=p; checkoutQty=1; paymentMethod='admin';
+  ensureModal();
+  $('#checkoutIcon').textContent=p.icon||'✦';
+  $('#checkoutName').textContent=p.name||'Produk';
+  $('#checkoutCategory').textContent=p.category||'Produk digital';
+  $('#checkoutUnitPrice').textContent=rupiah(p.price);
+  $('#checkoutStock').textContent=`Stok ${Number(p.stock)||0}`;
+  $('#checkoutQty').value='1';
+  $('#checkoutVoucher').value='';
+  $('#checkoutNote').value='';
+  $('#checkoutError').textContent='';
+  $('#checkoutModal').querySelectorAll('[data-method]').forEach(b=>b.classList.toggle('active',b.dataset.method==='admin'));
+  setQty(1);
+  $('#checkoutModal').classList.add('show');
+  $('#checkoutModal').setAttribute('aria-hidden','false');
+  document.body.classList.add('checkout-open');
+}
+
+function closeCheckout() {
+  const modal=$('#checkoutModal');
+  if (!modal) return;
+  modal.classList.remove('show');
+  modal.setAttribute('aria-hidden','true');
+  document.body.classList.remove('checkout-open');
+}
+
+async function submitCheckout() {
+  const btn=$('#checkoutSubmit');
+  const err=$('#checkoutError');
+  if (!selectedProduct || !auth.currentUser) return;
+  const qty=Number($('#checkoutQty').value);
+  const stock=Number(selectedProduct.stock)||0;
+  if (!Number.isInteger(qty)||qty<1||qty>50||qty>stock) {
+    err.textContent='Jumlah tidak valid atau stok tidak mencukupi.';
+    return;
+  }
+  btn.disabled=true; btn.innerHTML='Memproses pesanan…';
+  err.textContent='';
+  try {
+    const token=await auth.currentUser.getIdToken();
+    const response=await fetch('/.netlify/functions/create-order',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
+      body:JSON.stringify({
+        productId:selectedProduct.id,
+        quantity:qty,
+        paymentMethod,
+        voucherCode:$('#checkoutVoucher').value.trim(),
+        note:$('#checkoutNote').value.trim()
+      })
+    });
+    const data=await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(data.error||data.message||`Permintaan gagal (${response.status}).`);
+    closeCheckout();
+    alert(`Pesanan berhasil dibuat!\nID: ${data.orderId||data.id||'-'}\nTotal: ${rupiah(data.total??Number(selectedProduct.price)*qty)}`);
+    location.href='./dashboard.html#orders';
+  } catch(e) {
+    err.textContent=e.message||'Pesanan gagal dibuat. Coba lagi.';
+  } finally {
+    btn.disabled=false; btn.innerHTML='Konfirmasi pesanan <span>↗</span>';
+  }
+}
+
+$('#searchProduct')?.addEventListener('input',render);
+$('#categoryFilter')?.addEventListener('change',render);
+$('#refreshCatalog')?.addEventListener('click',load);
+onAuthStateChanged(auth,u=>{
+  const el=$('#navAccount');
+  if(el){el.textContent=u?'Dashboard':'Masuk';el.href=u?'./dashboard.html':'./login.html';}
+});
+load();

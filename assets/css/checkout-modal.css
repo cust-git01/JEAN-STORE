@@ -1,0 +1,44 @@
+.checkout-open{overflow:hidden}
+.checkout-overlay{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:#000c;backdrop-filter:blur(9px);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+.checkout-overlay.show{opacity:1;visibility:visible}
+.checkout-dialog{position:relative;width:min(100%,510px);max-height:min(92vh,850px);overflow:auto;padding:27px;border:1px solid #653136;border-radius:24px;background:radial-gradient(ellipse at 100% 0%,#4b1017 0,transparent 36%),linear-gradient(145deg,#1c1c1e,#0b0b0c 75%);color:#fff;box-shadow:0 25px 90px #000d,0 0 35px #f0182420;transform:translateY(14px) scale(.98);transition:transform .22s}
+.checkout-overlay.show .checkout-dialog{transform:translateY(0) scale(1)}
+.checkout-close{position:absolute;right:17px;top:15px;width:36px;height:36px;border:1px solid #4a3436;border-radius:11px;background:#191719;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.checkout-kicker{display:flex;align-items:center;gap:8px;color:#ffd52e;font-size:10px;font-weight:900;letter-spacing:.18em}
+.checkout-kicker span{width:7px;height:7px;border-radius:50%;background:#f01824;box-shadow:0 0 12px #f01824}
+.checkout-dialog h2{margin:10px 0 4px;font-family:'Barlow Condensed',sans-serif;font-size:36px;line-height:1.05;text-transform:uppercase}
+.checkout-subtitle{margin:0 0 20px;color:#aaa;font-size:12px}
+.checkout-product{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #393033;border-radius:15px;background:#ffffff08;margin-bottom:19px}
+.checkout-product-icon{display:grid;place-items:center;flex:0 0 48px;height:48px;border:1px solid #8d3038;border-radius:13px;background:linear-gradient(145deg,#4a1017,#17090b);font-size:22px;color:#ffd52e}
+.checkout-product-info{display:grid;gap:3px;min-width:0}
+.checkout-product-info strong{font-size:14px;overflow-wrap:anywhere}
+.checkout-product-info small{font-size:10px;color:#aaa}
+.checkout-product-info b{font-size:13px;color:#ff626a}
+.checkout-label{display:block;margin:15px 0 8px;color:#eee;font-size:11px;font-weight:800}
+.checkout-label em{margin-left:5px;color:#888;font-size:10px;font-style:normal;font-weight:500}
+.checkout-qty{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #403638;border-radius:13px;background:#111}
+.checkout-qty button{width:38px;height:38px;border:1px solid #5a292e;border-radius:10px;background:#310c11;color:#fff;font-size:22px;cursor:pointer}
+.checkout-qty input{width:55px;border:0;background:transparent;color:#fff;text-align:center;font:800 17px 'Plus Jakarta Sans',sans-serif;outline:none}
+.checkout-qty input::-webkit-inner-spin-button{-webkit-appearance:none}
+.checkout-qty span{margin-left:auto;color:#999;font-size:10px}
+.checkout-methods{display:grid;gap:9px}
+.checkout-method{display:flex;align-items:center;gap:11px;width:100%;padding:12px;border:1px solid #3e3638;border-radius:13px;background:#151415;color:#fff;text-align:left;cursor:pointer;transition:.18s}
+.checkout-method.active{border-color:#f0444d;background:linear-gradient(100deg,#401015,#1b1012);box-shadow:inset 3px 0 #f01824,0 0 15px #f0182418}
+.method-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#2a1719;color:#ffd52e;font-size:18px}
+.checkout-method>span:nth-child(2){display:grid;gap:3px;flex:1}
+.checkout-method b{font-size:12px}
+.checkout-method small{color:#aaa;font-size:10px;line-height:1.4}
+.checkout-method i{display:grid;place-items:center;width:19px;height:19px;border:1px solid #555;border-radius:50%;color:transparent;font-size:11px;font-style:normal}
+.checkout-method.active i{border-color:#ff454e;background:#f01824;color:#fff}
+.checkout-input{display:block;width:100%;padding:12px 13px;border:1px solid #403638;border-radius:12px;background:#111;color:#fff;font:12px 'Plus Jakarta Sans',sans-serif;outline:none}
+.checkout-input:focus{border-color:#f0444d;box-shadow:0 0 0 3px #f018241c}
+.checkout-note{resize:vertical;min-height:58px}
+.checkout-total{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:19px;padding:15px 0;border-top:1px solid #393033}
+.checkout-total span{color:#bbb;font-size:12px}
+.checkout-total strong{color:#ffd52e;font-size:21px}
+.checkout-error{min-height:16px;margin:0 0 8px;color:#ff777e;font-size:11px}
+.checkout-submit{width:100%;padding:15px;border-radius:13px}
+.checkout-submit:disabled{opacity:.65;cursor:wait}
+.checkout-submit span{margin-left:5px}
+.checkout-footnote{margin:12px 0 0;color:#777;text-align:center;font-size:10px}
+@media(max-width:480px){.checkout-overlay{padding:9px;align-items:end}.checkout-dialog{padding:22px 18px;border-radius:22px 22px 16px 16px;max-height:94vh}.checkout-dialog h2{font-size:32px}.checkout-product{margin-bottom:13px}}
