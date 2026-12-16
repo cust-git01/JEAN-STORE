@@ -14,17 +14,46 @@
     <p class="status" id="status" role="status"></p>
     <a class="back-link" href="./index.html">← Kembali ke halaman utama</a>
   </main>
-  <script type="module">
-    import { loginGoogle, observeAuth } from "./auth.js";
-    const btn = document.getElementById("googleLogin");
-    const status = document.getElementById("status");
-    observeAuth(user => { if (user) location.replace("./dashboard.html"); });
-    btn.addEventListener("click", async () => {
-      btn.disabled = true; status.textContent = "Menghubungkan ke Google...";
-      try { await loginGoogle(); }
-      catch (e) { status.textContent = "Login gagal: " + (e.message || e); }
-      finally { btn.disabled = false; }
-    });
-  </script>
+  
+<script type="module">
+  import {
+    loginGoogle,
+    handleGoogleRedirect,
+    observeAuth
+  } from "./auth.js";
+
+  const btn = document.getElementById("googleLogin");
+  const status = document.getElementById("status");
+
+  btn.disabled = true;
+
+  try {
+    const user = await handleGoogleRedirect();
+
+    if (user) {
+      location.replace("./dashboard.html");
+    } else {
+      observeAuth(user => {
+        if (user) location.replace("./dashboard.html");
+      });
+      btn.disabled = false;
+    }
+  } catch (e) {
+    status.textContent = "Login gagal: " + (e.message || e);
+    btn.disabled = false;
+  }
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    status.textContent = "Menghubungkan ke Google...";
+
+    try {
+      await loginGoogle();
+    } catch (e) {
+      status.textContent = "Login gagal: " + (e.message || e);
+      btn.disabled = false;
+    }
+  });
+</script>
 </body>
 </html>

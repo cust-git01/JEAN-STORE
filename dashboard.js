@@ -16,12 +16,29 @@ async function loadTopups(){let b=$('#topupsList');b.innerHTML='Memuat...';try{l
 async function loadAdmin(){await Promise.all([loadProductsAdmin(),loadTopupsAdmin(),loadResellerAdmin(),loadOrders()]);}
 async function loadProductsAdmin(){const b=$('#adminProducts');try{let s=await getDocs(query(collection(db,'products'),limit(100)));let a=s.docs.map(d=>({id:d.id,...d.data()}));b.innerHTML=a.map(p=>`<article class="data-card"><div><b>${esc(p.name)}</b><small>${rupiah(p.price)} · stok ${p.stock} · ${p.active?'Aktif':'Nonaktif'}</small></div><div class="data-right"><button class="mini-btn" data-edit-product="${p.id}">Edit</button><button class="mini-btn danger" data-delete-product="${p.id}">Hapus</button></div></article>`).join('')||'<div class="empty-state">Belum ada produk. Tambahkan produk pertama.</div>';b.querySelectorAll('[data-edit-product]').forEach(x=>x.onclick=()=>editProduct(a.find(p=>p.id===x.dataset.editProduct)));b.querySelectorAll('[data-delete-product]').forEach(x=>x.onclick=async()=>{if(confirm('Hapus produk ini?')){await deleteDoc(doc(db,'products',x.dataset.deleteProduct));loadProductsAdmin();toast('Produk dihapus.')}})}catch(e){b.textContent='Gagal: '+e.message}}
 
+function setProductCategory(value = 'Nokos') {
+  const allowed = ['Nokos', 'Top Up Game', 'Aplikasi Premium', 'Lainnya'];
+  if (!allowed.includes(value)) value = 'Lainnya';
+
+  $('#productCategory').value = value;
+
+  document.querySelectorAll('[data-category]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.category === value);
+  });
+}
+
+document.querySelectorAll('[data-category]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setProductCategory(btn.dataset.category);
+  });
+});
+
 function editProduct(p) {
   editingProduct = p || null;
 
   $('#productId').value = p?.id || '';
   $('#productName').value = p?.name || '';
-  $('#productCategory').value = p?.category || 'Lainnya';
+setProductCategory(p?.category || 'Nokos');
   $('#productPrice').value = p?.price ?? '';
   $('#productStock').value = p?.stock ?? 0;
   $('#productDescription').value = p?.description || '';

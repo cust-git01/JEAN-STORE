@@ -1,26 +1,17 @@
+
 import { auth, db, googleProvider } from "./firebase-config.js";
 import {
-  signInWithPopup, signInWithRedirect, getRedirectResult,
-  signOut, onAuthStateChanged
+  signInWithRedirect,
+  getRedirectResult,
+  signOut,
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {
   doc, getDoc, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 export async function loginGoogle() {
-  try {
-    const result = await signInWithPopup(auth, googleProvider);
-    await ensureProfile(result.user);
-    location.replace("./dashboard.html");
-    return result.user;
-  } catch (error) {
-    // Pada browser mobile que bloqueia popup, tenta o fluxo redirect.
-    if (["auth/popup-blocked", "auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(error.code)) {
-      await signInWithRedirect(auth, googleProvider);
-      return null;
-    }
-    throw error;
-  }
+  await signInWithRedirect(auth, googleProvider);
 }
 
 export async function handleGoogleRedirect() {
@@ -32,6 +23,7 @@ export async function handleGoogleRedirect() {
 async function ensureProfile(user) {
   const ref = doc(db, "profiles", user.uid);
   const snap = await getDoc(ref);
+
   if (!snap.exists()) {
     await setDoc(ref, {
       displayName: user.displayName || "Customer",

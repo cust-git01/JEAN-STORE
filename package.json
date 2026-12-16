@@ -1,0 +1,12 @@
+{
+  "name": "jean-store",
+  "version": "2.1.0",
+  "private": true,
+  "description": "JEAN STORE Netlify Functions backend",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0"
+  }
+}

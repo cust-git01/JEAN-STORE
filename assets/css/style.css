@@ -31,3 +31,33 @@ body{background-image:linear-gradient(#090909d9,#090909ef),url('../img/jean-bg.p
 #productImagePreview {
   margin: 5px 0 12px;
 }
+.category-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.category-option {
+  min-height: 52px;
+  padding: 12px 9px;
+  border: 1px solid #484848;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #242424, #101010);
+  color: #ddd;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.category-option.active {
+  color: #fff;
+  border-color: #ff4149;
+  background: linear-gradient(145deg, #a9000b, #39090c);
+  box-shadow: inset 0 0 12px #ff172533, 0 0 13px #ff172544;
+}
+
+.category-option:active {
+  transform: scale(.97);
+}
