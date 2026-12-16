@@ -1,8 +1,7 @@
 
 import { auth, db, googleProvider } from "./firebase-config.js";
 import {
-  signInWithRedirect,
-  getRedirectResult,
+  signInWithPopup,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
@@ -11,13 +10,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 export async function loginGoogle() {
-  await signInWithRedirect(auth, googleProvider);
-}
-
-export async function handleGoogleRedirect() {
-  const result = await getRedirectResult(auth);
-  if (result?.user) await ensureProfile(result.user);
-  return result?.user || null;
+  const result = await signInWithPopup(auth, googleProvider);
+  await ensureProfile(result.user);
+  return result.user;
 }
 
 async function ensureProfile(user) {
