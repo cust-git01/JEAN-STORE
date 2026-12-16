@@ -1,10 +1,41 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><title>Member Area | JEAN STORE</title><link rel="stylesheet" href="./assets/css/style.css"></head><body class="member-body">
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><title>Member Area | JEAN STORE</title><link rel="stylesheet" href="./assets/css/style.css"><link rel="stylesheet" href="./assets/topup-qris.css"></head><body class="member-body">
 <header class="topbar"><a class="brand" href="./index.html"><span class="brand-mark">J</span> JEAN <span>STORE</span></a><div class="top-actions"><a class="button button-ghost" href="./index.html">Toko</a><button class="button button-ghost" id="logout">Keluar</button></div></header>
 <main class="wrap dashboard"><section class="member-head"><div><div class="eyebrow"><span class="pulse"></span> MEMBER CONTROL CENTER</div><h1>Halo, <span class="gradient" id="name">Member</span></h1><p class="muted" id="email">Memuat akun...</p></div><div class="balance-card"><small>SALDO AKUN</small><strong id="balance">Rp0</strong><span class="role" id="role">customer</span></div></section>
 <div class="member-layout"><aside class="side-nav"><button data-tab="overview" class="active">⌂ Ringkasan</button><button data-tab="orders">▣ Pesanan</button><button data-tab="topup">＋ Isi Saldo</button><button data-tab="affiliate">♛ Afiliasi</button><button data-tab="profile">◎ Profil</button><button data-tab="admin" id="adminTab" hidden>⚙ Admin Panel</button></aside>
 <div class="member-content"><section data-panel="overview"><div class="section-head compact"><div><h2>Ringkasan akun</h2><p>Aktivitas akun JEAN STORE</p></div></div><div class="overview-grid"><article class="overview-card"><span>💳</span><b>Saldo tersimpan</b><strong id="overviewBalance">Lihat saldo di atas</strong><small>Saldo diperbarui setelah verifikasi admin.</small></article><article class="overview-card"><span>📦</span><b>Pesanan</b><strong>Kelola pesananmu</strong><small>Lihat status dan riwayat pesanan.</small><button class="text-btn" data-jump="orders">Buka pesanan ↗</button></article></div><div class="notice-card"><div class="eyebrow">INFO TOKO</div><h3>Informasi layanan</h3><p class="muted" id="storeNotice">Pesanan diproses manual oleh admin.</p><a class="button button-primary" href="./index.html#catalog">Lihat katalog</a></div></section>
 <section data-panel="orders" hidden><div class="section-head compact"><div><h2>Pesanan saya</h2><p>Status pesanan dan detail transaksi</p></div><button class="button button-ghost" id="orderRefresh">↻ Refresh</button></div><div id="ordersList" class="data-list">Memuat...</div></section>
-<section data-panel="topup" hidden><div class="section-head compact"><div><h2>Isi saldo</h2><p>Kirim permintaan isi saldo untuk diverifikasi admin.</p></div></div><form id="topupForm" class="form-card"><label>Nominal (minimal Rp5.000)<input id="topupAmount" type="number" min="5000" step="1000" required placeholder="Contoh: 10000"></label><label>Metode pembayaran<select id="topupMethod" required><option value="Transfer bank">Transfer bank</option><option value="E-wallet">E-wallet</option><option value="QRIS">QRIS</option><option value="Lainnya">Lainnya</option></select></label><label>Referensi / catatan pembayaran<input id="topupReference" required placeholder="Nama pengirim atau nomor referensi"></label><button class="button button-primary" type="submit">Kirim permintaan isi saldo</button><p class="muted tiny" id="paymentInfo">Instruksi pembayaran akan ditampilkan setelah admin mengatur informasi toko. Form ini belum memproses pembayaran otomatis.</p></form><div class="section-head compact"><div><h2>Riwayat isi saldo</h2></div></div><div id="topupsList" class="data-list"></div></section>
+<section data-panel="topup" hidden>
+<div class="section-head compact"><div><h2>Isi saldo</h2><p>Pilih cara pembayaran yang paling nyaman.</p></div></div>
+<form id="topupForm" class="form-card topup-form">
+<label>Nominal isi saldo<input id="topupAmount" type="number" min="5000" step="1000" required placeholder="Contoh: 10000"></label>
+<div class="topup-method-title">Metode pembayaran</div>
+<div class="topup-method-grid">
+<label class="topup-method-card"><input type="radio" name="topupMethod" value="manual" checked><span class="topup-method-icon">▦</span><span class="topup-method-copy"><b>QRIS Manual</b><small>Isi saldo lewat pembayaran manual, menunggu admin menerima request top up Anda.</small></span><span class="topup-radio"></span></label>
+<label class="topup-method-card"><input type="radio" name="topupMethod" value="gateway"><span class="topup-method-icon fast">ϟ</span><span class="topup-method-copy"><b>QRIS Cepat</b><small>Isi saldo lewat payment gateway, scan QR dan saldo masuk otomatis setelah pembayaran terverifikasi.</small></span><span class="topup-radio"></span></label>
+</div>
+<div id="manualTopupFields" class="topup-payment-panel">
+<div class="topup-qris-heading"><b>QRIS pembayaran manual</b><span>Scan menggunakan aplikasi pembayaran</span></div>
+<img class="manual-qris-image" src="./assets/qris.png" alt="QRIS JEAN STORE" onerror="this.hidden=true;document.getElementById('qrisMissing').hidden=false">
+<div id="qrisMissing" class="qris-missing" hidden>Letakkan gambar QRIS milik toko di <b>assets/qris.png</b>.</div>
+<label>Nama pengirim / referensi pembayaran<input id="topupReference" type="text" maxlength="200" placeholder="Nama pengirim atau catatan pembayaran"></label>
+<p class="topup-help">Setelah membayar, kirim permintaan. Saldo akan ditambahkan setelah admin memverifikasi pembayaran.</p>
+<button class="button button-primary" type="submit" id="manualTopupSubmit">Kirim permintaan top-up</button>
+</div>
+<div id="gatewayTopupFields" class="topup-payment-panel" hidden>
+<p class="topup-help">Invoice QRIS dibuat otomatis. Setelah membayar, sistem akan memeriksa status pembayaran ke Charape.</p>
+<button class="button button-primary" type="button" id="createGatewayInvoice">Buat QRIS Cepat</button>
+<div id="gatewayInvoiceBox" class="gateway-invoice" hidden>
+<div class="gateway-invoice-head"><b>Scan QR untuk membayar</b><span id="gatewayInvoiceStatus">Menunggu pembayaran</span></div>
+<img id="gatewayQrImage" alt="QRIS pembayaran Charape">
+<div class="gateway-invoice-total" id="gatewayInvoiceAmount"></div>
+<div class="gateway-invoice-id" id="gatewayInvoiceId"></div>
+<button class="button button-ghost" type="button" id="checkGatewayPayment">Saya sudah membayar · Periksa status</button>
+<p class="topup-help" id="gatewayStatusMessage">Saldo akan masuk otomatis setelah pembayaran terverifikasi.</p>
+</div>
+</div>
+</form>
+<div class="section-head compact"><div><h2>Riwayat isi saldo</h2></div></div><div id="topupsList" class="data-list"></div>
+</section>
 <section data-panel="affiliate" hidden><div class="section-head compact"><div><h2>Program afiliasi</h2><p>Bagikan kode undangan tokomu.</p></div></div><div class="affiliate-card"><span class="eyebrow">KODE REFERAL</span><strong id="affiliateCode">...</strong><button class="button button-yellow" id="copyAffiliate">Salin kode</button></div><p class="muted">Kode undangan pribadi. Sistem komisi referral otomatis belum diaktifkan.</p><div class="form-card"><h3>Pengajuan reseller</h3><p class="muted tiny" id="resellerState">Memeriksa status...</p><label>Perkenalan singkat (opsional)<textarea id="resellerNote" rows="2" placeholder="Ceritakan rencana penjualanmu"></textarea></label><button class="button button-primary" id="resellerApply">Ajukan menjadi reseller</button></div></section>
 <section data-panel="profile" hidden><div class="section-head compact"><div><h2>Profil member</h2><p>Informasi akun Google yang digunakan.</p></div></div><div class="profile-card"><img id="avatar" class="avatar" alt="Foto profil"><div><b id="profileName">Akun JEAN STORE</b><p class="muted" id="profileEmail"></p><small class="muted">ID akun tersimpan aman di Firebase Authentication.</small></div></div></section>
 <section data-panel="admin" hidden><div class="section-head compact"><div><h2>Admin panel</h2><p>Kelola katalog, pesanan, isi saldo, dan pengaturan toko.</p></div></div><div class="admin-block"><div class="admin-title"><h3>Manajemen produk</h3><button class="button button-primary" id="addProduct">＋ Tambah produk</button></div><form id="productForm" class="form-card"><h3 id="productFormTitle">Tambah produk</h3><input id="productId" type="hidden"><div class="form-grid"><label>Nama produk<input id="productName" required></label>

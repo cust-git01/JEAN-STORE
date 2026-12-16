@@ -1,0 +1,25 @@
+.topup-method-title{font-size:12px;font-weight:900;color:#eee;margin:6px 0 -4px}
+.topup-method-grid{display:grid;gap:11px}
+.topup-method-card{position:relative;display:flex!important;align-items:center;gap:12px;padding:15px;border:1px solid #4a393b;border-radius:15px;background:linear-gradient(145deg,#222,#111);cursor:pointer;transition:.18s}
+.topup-method-card input{position:absolute;opacity:0;pointer-events:none}
+.topup-method-card.selected{border-color:#ff4c55;background:linear-gradient(110deg,#3b1014,#171011);box-shadow:inset 3px 0 #f01824,0 0 17px #f018241a}
+.topup-method-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border:1px solid #8d3038;border-radius:12px;background:#310d12;color:#ff7279;font-size:23px}
+.topup-method-icon.fast{border-color:#9a7b22;background:#30250b;color:#ffd52e}
+.topup-method-copy{display:grid;gap:5px;flex:1}
+.topup-method-copy b{font-size:13px;color:#fff}
+.topup-method-copy small{font-size:10px;line-height:1.55;color:#aaa;font-weight:500}
+.topup-radio{width:18px;height:18px;border:1px solid #777;border-radius:50%;flex:0 0 18px}
+.topup-method-card.selected .topup-radio{border:5px solid #ff515a;background:#fff}
+.topup-payment-panel{display:grid;gap:12px;padding:15px;border:1px solid #493538;border-radius:15px;background:#100d0e}
+.topup-qris-heading{display:grid;gap:4px}
+.topup-qris-heading b{font-size:13px}
+.topup-qris-heading span,.topup-help{font-size:10px;line-height:1.6;color:#aaa}
+.manual-qris-image{display:block;width:min(100%,300px);max-height:330px;object-fit:contain;justify-self:center;padding:10px;border-radius:13px;background:#fff}
+.qris-missing{padding:22px;border:1px dashed #8c5559;border-radius:12px;text-align:center;color:#ddd;font-size:11px;line-height:1.7}
+.gateway-invoice{display:grid;gap:10px;padding-top:10px;border-top:1px solid #493538}
+.gateway-invoice-head{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px}
+.gateway-invoice-head span{color:#ffd52e;font-size:10px}
+.gateway-invoice img{display:block;width:min(100%,280px);max-height:300px;object-fit:contain;justify-self:center;padding:10px;border-radius:13px;background:#fff}
+.gateway-invoice-total{text-align:center;font-size:21px;font-weight:900;color:#ffd52e}
+.gateway-invoice-id{text-align:center;color:#999;font-size:10px;overflow-wrap:anywhere}
+.gateway-invoice .button{width:100%}
