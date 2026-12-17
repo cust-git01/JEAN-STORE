@@ -5,7 +5,7 @@ async function api(path,body){const token=await user.getIdToken();const r=await 
 const $=s=>document.querySelector(s), rupiah=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user,profile,isAdmin=false,settings={},editingProduct=null;
-function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),3200)}
+let toastTimer;function toast(t,ms=3200){const x=$('#toast');x.textContent=t;x.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>x.classList.remove('show'),ms)}
 function showTab(id){document.querySelectorAll('[data-panel]').forEach(x=>x.hidden=x.dataset.panel!==id);document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));history.replaceState(null,'','#'+id);if(id==='orders')loadOrders();if(id==='topup')loadTopups();if(id==='admin'&&isAdmin)loadAdmin();}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.jump)));
 async function init(u){user=u;if(!u){location.replace('./login.html');return;}profile=await getUserProfile(u)||{};const pendingRef=localStorage.getItem('jean_referral');if(pendingRef){try{const rr=await api('create-referral',{code:pendingRef});localStorage.removeItem('jean_referral');if(rr.rewarded)toast(rr.message);}catch(err){if(!/tidak ditemukan/i.test(err.message))localStorage.removeItem('jean_referral');}}if(!profile.referralCode){profile.referralCode='JEAN-'+u.uid.slice(0,7).toUpperCase();await updateDoc(doc(db,'profiles',u.uid),{referralCode:profile.referralCode}).catch(()=>{});}isAdmin=['admin','owner'].includes(profile.role);$('#name').textContent=profile.displayName||u.displayName||'Member';$('#email').textContent=u.email||'';$('#profileName').textContent=profile.displayName||u.displayName||'Member';$('#profileEmail').textContent=u.email||'';$('#overviewBalance').textContent=rupiah(profile.balance||0);$('#avatar').src=u.photoURL||'https://www.gravatar.com/avatar/?d=mp';$('#balance').textContent=rupiah(profile.balance||0);$('#role').textContent=profile.role||'customer';$('#adminTab').hidden=!isAdmin;$('#logout').addEventListener('click',logoutUser);const ss=await getDoc(doc(db,'settings','store'));if(ss.exists()){settings=ss.data();$('#settingName').value=settings.storeName||'JEAN STORE';$('#settingWhatsapp').value=settings.adminWhatsApp||'';$('#settingPayment').value=settings.paymentInfo||'';$('#settingNotice').value=settings.notice||'';}$('#storeNotice').textContent=settings.notice||'Pesanan diproses secara manual oleh admin.';$('#paymentInfo').textContent=settings.paymentInfo||'Instruksi pembayaran belum diatur admin.';const tab=location.hash.slice(1);showTab(['orders','topup','affiliate','profile','admin'].includes(tab)?tab:'overview');}
@@ -234,7 +234,8 @@ $('#productForm').addEventListener('submit', async e => {
 
   } catch (err) {
     console.error(err);
-    toast('Gagal menyimpan: ' + err.message);
+    const info = file ? ' | file: ' + file.name + ', tipe=' + (file.type || 'kosong') + ', ' + Math.round(file.size / 1024) + ' KB' : '';
+    toast('Gagal menyimpan: ' + err.message + info, 20000);
   } finally {
     submitBtn.disabled = false;
   }
