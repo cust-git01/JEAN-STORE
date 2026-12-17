@@ -8,7 +8,10 @@ exports.handler = async event => {
     const body = parseBody(event);
     const amount = Number(body.amount);
     const reference = String(body.reference || '').trim().slice(0, 200);
-    const method = ['Manual QRIS','Transfer bank','E-wallet','QRIS','Lainnya'].includes(body.method) ? String(body.method) : 'Manual QRIS';
+    const method = 'QRIS Manual';
+    const proofUrl = String(body.proofUrl || '').trim();
+    if (!/^https:\/\//i.test(proofUrl) || !/res\.cloudinary\.com\/dnvc6bf8\//i.test(proofUrl))
+      throw Object.assign(new Error('Foto bukti pembayaran wajib diunggah.'), { statusCode: 400 });
 
     if (!Number.isSafeInteger(amount) || amount < 5000 || amount > 10000000)
       throw Object.assign(new Error('Nominal top-up minimal Rp5.000 dan maksimal Rp10.000.000.'), { statusCode: 400 });
@@ -21,6 +24,7 @@ exports.handler = async event => {
       amount,
       method,
       reference,
+      proofUrl,
       status: 'pending',
       createdAt: fb.firestore.FieldValue.serverTimestamp()
     });

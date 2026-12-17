@@ -25,3 +25,11 @@ Paket ini dibuat dari ZIP repo yang dikirim pengguna pada 16 Desember 2026.
 - QRIS gateway Charape dan QRIS manual dengan unggah bukti belum diubah dalam paket ini. Fitur yang diperbaiki adalah proses pengajuan dan verifikasi top-up yang sudah ada.
 - Ulasan yang sudah ada tidak dihapus. Rata-rata dihitung dari seluruh dokumen `reviews` hingga 100 ulasan terbaru yang dapat dibaca query.
 - Pastikan Node 20+ digunakan saat build Netlify.
+
+
+## Pembaruan QRIS Manual dan QRIS Cepat
+- QRIS Manual menggunakan `assets/qris.png` dan meminta foto bukti pembayaran.
+- Bukti diunggah ke Cloudinary unsigned preset `jean-products`, folder `jean-store/topup-proofs`.
+- QRIS Cepat membuat invoice lewat Netlify Function Charape dan status diperiksa dari server.
+- Tambahkan `CHARAPE_API_KEY` di Netlify Environment Variables agar QRIS Cepat dapat digunakan.
+- Pastikan `FIREBASE_SERVICE_ACCOUNT` sudah dipasang di Netlify agar fungsi backend berjalan.

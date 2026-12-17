@@ -23,3 +23,14 @@
 .gateway-invoice-total{text-align:center;font-size:21px;font-weight:900;color:#ffd52e}
 .gateway-invoice-id{text-align:center;color:#999;font-size:10px;overflow-wrap:anywhere}
 .gateway-invoice .button{width:100%}
+
+.topup-method-card{width:100%;text-align:left;color:inherit}
+.topup-method-card input{position:absolute}
+.topup-method-card[hidden],.topup-payment-panel[hidden]{display:none!important}
+.topup-payment-panel label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#eee}
+.topup-payment-panel input[type="text"],.topup-payment-panel input:not([type]),.topup-payment-panel input[type="file"]{width:100%;box-sizing:border-box;padding:12px;border:1px solid #444;border-radius:10px;background:#171717;color:#fff}
+.topup-help{margin:0}
+.fast-invoice-actions{display:grid;gap:8px}
+.fast-invoice-actions a{color:#ffd52e;text-align:center}
+.topup-proof-link{display:inline-block;color:#ffd52e;margin-top:6px}
+.admin-topup-proof{display:block;width:min(100%,220px);max-height:220px;object-fit:contain;background:#fff;border-radius:10px;margin-top:10px}
