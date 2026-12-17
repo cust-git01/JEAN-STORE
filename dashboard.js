@@ -89,8 +89,19 @@ const CLD_PRESET = 'jean-products';
 const CLD_SAFE_BYTES = 9.5 * 1024 * 1024; // batas aman akun gratis Cloudinary = 10 MB
 
 async function shrinkImage(file) {
-  if (file.size <= CLD_SAFE_BYTES) return file;
-  const bmp = await createImageBitmap(file);
+  // Baca isi file ke memori dulu. File dari galeri/cloud HP kadang tidak bisa dibaca
+  // saat upload (fetch langsung gagal "network error"), jadi kita salin dulu.
+  let buf;
+  try { buf = await file.arrayBuffer(); }
+  catch (e) { throw Error('File foto tidak bisa dibaca browser (kemungkinan belum terunduh penuh / file cloud). Simpan ulang foto ke memori HP atau screenshot, lalu pilih lagi.'); }
+  if (!buf.byteLength) throw Error('File foto kosong (0 KB). Pilih foto lain.');
+  const safe = new File([buf], file.name, { type: file.type || 'image/jpeg' });
+
+  let bmp;
+  try { bmp = await createImageBitmap(safe); }
+  catch (e) { throw Error('Foto rusak / bukan gambar valid. Buka di galeri, simpan ulang atau screenshot, lalu pilih lagi.'); }
+
+  if (safe.size <= CLD_SAFE_BYTES) return safe;
   const maxSide = 2400;
   const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement('canvas');
@@ -164,7 +175,9 @@ $('#productImage').addEventListener('change', () => {
     return;
   }
 
-  $('#productImagePreviewImg').src = URL.createObjectURL(file);
+  const pv = $('#productImagePreviewImg');
+  pv.onerror = () => toast('Foto ini tidak bisa dibuka browser (rusak/belum terunduh). Pilih foto lain atau simpan ulang dulu.', 8000);
+  pv.src = URL.createObjectURL(file);
   $('#productImagePreview').hidden = false;
 });
 
