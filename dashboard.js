@@ -83,6 +83,46 @@ document.querySelectorAll('.category-option').forEach(btn => {
   });
 });
 
+// ---- Upload foto produk (Cloudinary) ----
+const CLD_URL = 'https://api.cloudinary.com/v1_1/dnvc6bf8/image/upload';
+const CLD_PRESET = 'jean-products';
+const CLD_SAFE_BYTES = 9.5 * 1024 * 1024; // batas aman akun gratis Cloudinary = 10 MB
+
+async function shrinkImage(file) {
+  if (file.size <= CLD_SAFE_BYTES) return file;
+  const bmp = await createImageBitmap(file);
+  const maxSide = 2400;
+  const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  for (const q of [0.88, 0.8, 0.7, 0.6]) {
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', q));
+    if (blob && blob.size <= CLD_SAFE_BYTES) {
+      return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+    }
+  }
+  throw Error('Foto terlalu besar bahkan setelah dikompres. Pakai foto yang lebih kecil.');
+}
+
+async function uploadProductImage(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('upload_preset', CLD_PRESET);
+  let res;
+  try {
+    res = await fetch(CLD_URL, { method: 'POST', body: fd });
+  } catch (e) {
+    throw Error('Koneksi ke Cloudinary gagal (jaringan/AdBlock/VPN memblokir api.cloudinary.com).');
+  }
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out.secure_url) {
+    throw Error('Cloudinary menolak: ' + (out.error?.message || ('HTTP ' + res.status)));
+  }
+  return out;
+}
+
 function editProduct(p) {
   editingProduct = p || null;
 
@@ -147,6 +187,8 @@ $('#productForm').addEventListener('submit', async e => {
     updatedAt: serverTimestamp()
   };
 
+  const submitBtn = e.target.querySelector('[type=submit]');
+  submitBtn.disabled = true;
   try {
     if (!data.name || data.price < 0 || data.stock < 0) {
       throw Error('Data produk tidak valid.');
@@ -158,41 +200,31 @@ $('#productForm').addEventListener('submit', async e => {
         throw Error('Format foto tidak didukung.');
       }
 
-      toast('Sedang mengunggah foto...');
-
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('upload_preset', 'jean-products');
-      formData.append('folder', 'jean-store/products');
-
-      let response;
-      try {
-        response = await fetch(
-          'https://api.cloudinary.com/v1_1/dnvc6bf8/image/upload',
-          { method: 'POST', body: formData }
-        );
-      } catch (networkError) {
-        throw Error('Koneksi upload foto ke Cloudinary gagal. Periksa koneksi internet atau izin jaringan browser, lalu coba lagi.');
-      }
-
-      const result = await response.json();
-      if (!response.ok) throw Error(result.error?.message || 'Upload gagal.');
-
+      toast('Sedang menyiapkan & mengunggah foto...');
+      const ready = await shrinkImage(file);
+      let result;
+      try { result = await uploadProductImage(ready); }
+      catch (upErr) { throw Error('[UPLOAD FOTO] ' + upErr.message); }
       data.imageUrl = result.secure_url;
       data.imagePublicId = result.public_id;
     }
 
-    if (id) {
-      await updateDoc(doc(db, 'products', id), data);
-    } else {
-      await addDoc(collection(db, 'products'), {
-        ...data,
-        sortOrder: Date.now(),
-        createdAt: serverTimestamp()
-      });
+    try {
+      if (id) {
+        await updateDoc(doc(db, 'products', id), data);
+      } else {
+        await addDoc(collection(db, 'products'), {
+          ...data,
+          sortOrder: Date.now(),
+          createdAt: serverTimestamp()
+        });
+      }
+    } catch (dbErr) {
+      throw Error('[SIMPAN KE FIRESTORE] ' + dbErr.message + (data.imageUrl ? ' (foto sudah terupload: ' + data.imageUrl + ')' : ''));
     }
 
     e.target.reset();
+    setProductCategory('Nokos');
     $('#productId').value = '';
     $('#productImagePreview').hidden = true;
     editingProduct = null;
@@ -201,7 +233,10 @@ $('#productForm').addEventListener('submit', async e => {
     loadProductsAdmin();
 
   } catch (err) {
+    console.error(err);
     toast('Gagal menyimpan: ' + err.message);
+  } finally {
+    submitBtn.disabled = false;
   }
 });
 
