@@ -112,8 +112,8 @@ $('#productImage').addEventListener('change', () => {
   const file = $('#productImage').files[0];
   if (!file) return;
 
-  if (file.size > 5 * 1024 * 1024) {
-    toast('Foto maksimal 5 MB.');
+  if (file.size > 30 * 1024 * 1024) {
+    toast('Foto maksimal 30 MB.');
     $('#productImage').value = '';
     return;
   }
@@ -153,7 +153,7 @@ $('#productForm').addEventListener('submit', async e => {
     }
 
     if (file) {
-      if (file.size > 5 * 1024 * 1024) throw Error('Foto maksimal 5 MB.');
+      if (file.size > 30 * 1024 * 1024) throw Error('Foto maksimal 30 MB.');
       if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
         throw Error('Format foto tidak didukung.');
       }
