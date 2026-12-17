@@ -163,11 +163,17 @@ $('#productForm').addEventListener('submit', async e => {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('upload_preset', 'jean-products');
+      formData.append('folder', 'jean-store/products');
 
-      const response = await fetch(
-        'https://api.cloudinary.com/v1_1/dnvc6bf8/image/upload',
-        { method: 'POST', body: formData }
-      );
+      let response;
+      try {
+        response = await fetch(
+          'https://api.cloudinary.com/v1_1/dnvc6bf8/image/upload',
+          { method: 'POST', body: formData }
+        );
+      } catch (networkError) {
+        throw Error('Koneksi upload foto ke Cloudinary gagal. Periksa koneksi internet atau izin jaringan browser, lalu coba lagi.');
+      }
 
       const result = await response.json();
       if (!response.ok) throw Error(result.error?.message || 'Upload gagal.');
