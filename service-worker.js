@@ -1,5 +1,5 @@
-const CACHE_NAME = 'jean-store-shell-v3';
-const APP_SHELL = ['./', './index.html', './login.html', './dashboard.html', './manifest.json', './assets/css/style.css', './assets/css/checkout-modal.css'];
+const CACHE_NAME = 'jean-store-shell-v4';
+const APP_SHELL = ['./', './index.html', './login.html', './dashboard.html', './nokos.html', './manifest.json', './assets/css/style.css', './assets/css/checkout-modal.css'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });

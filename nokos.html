@@ -1,0 +1,32 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><title>Beli Nokos | JEAN STORE</title><link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./assets/icons/icon-192.png"><link rel="stylesheet" href="./assets/css/style.css">
+<style>
+.nk-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid #4c3738;border-radius:15px;background:linear-gradient(145deg,#202020,#111);margin:22px 0}
+.nk-bar b{font-size:20px}.nk-note{color:#b8b8b8;font-size:13px;line-height:1.6;margin:0 0 18px}
+.nk-list,.nk-orders{display:grid;gap:10px}
+.nk-item,.nk-order{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #4c3738;border-radius:13px;background:linear-gradient(145deg,#202020,#111)}
+.nk-item small,.nk-order small{display:block;color:#b8b8b8;margin-top:3px}
+.nk-order{flex-direction:column;align-items:stretch}
+.nk-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nk-badge{padding:4px 10px;border-radius:99px;font-size:12px;border:1px solid #555;background:#1a1a1a}
+.nk-badge.waiting{border-color:#ffd52e;color:#ffd52e}.nk-badge.done{border-color:#3ddc84;color:#3ddc84}.nk-badge.bad{border-color:#ff6169;color:#ff8a90}
+.nk-code{font-size:26px;letter-spacing:4px;font-weight:800;color:#ffd52e}
+.nk-mini{padding:7px 12px;border-radius:10px;border:1px solid #555;background:#1b1b1b;color:#fff;font:inherit;font-size:13px}
+.nk-mini.danger{border-color:#ff6169;color:#ff8a90}.nk-mini:disabled{opacity:.5}
+</style></head><body>
+<header class="topbar"><a class="brand" href="./index.html"><span class="brand-mark">J</span> JEAN <span>STORE</span></a><nav class="top-actions"><a class="button button-ghost" href="./index.html">Toko</a><a class="button button-primary" id="navAccount" href="./login.html">Masuk</a></nav></header>
+<main class="wrap">
+<div class="section-head"><div class="section-mark"><span class="section-icon">☎</span><div><h2>Beli Nokos</h2><p>Nomor virtual Indonesia untuk verifikasi OTP</p></div></div></div>
+<div class="nk-bar"><div><small class="muted">SALDO JEAN STORE</small><br><b id="nkBalance">Rp0</b></div><a class="button button-ghost" href="./dashboard.html#topup">＋ Isi saldo</a></div>
+<p class="nk-note">Pembayaran hanya lewat <b>Saldo JEAN STORE</b>. Saldo otomatis kembali jika nomor kedaluwarsa tanpa SMS atau kamu batalkan sebelum SMS masuk. Buka halaman ini lagi untuk memperbarui status pesanan.</p>
+
+<section><div class="section-head compact"><div><h2>Pesanan Nokos saya</h2></div><button class="button button-ghost" id="nkRefreshOrders" type="button">↻</button></div><div id="nkOrders" class="nk-orders"><div class="empty-state">Memuat pesanan...</div></div></section>
+
+<section><div class="section-head"><div><h2>Pilih layanan</h2><p id="nkCount" class="muted"></p></div><button class="button button-ghost" id="nkReload" type="button">↻</button></div>
+<div class="catalog-tools"><input id="nkSearch" class="search-input" type="search" placeholder="Cari layanan, contoh: whatsapp, telegram..."></div>
+<div id="nkList" class="nk-list"><div class="empty-state">Memuat layanan...</div></div></section>
+</main>
+<div id="toast" class="toast" role="status"></div>
+<footer class="footer wrap">© <span id="year"></span> JEAN STORE · All rights reserved.</footer>
+<script type="module" src="./nokos.js"></script>
+<script>document.getElementById('year').textContent=new Date().getFullYear();if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.error));}</script>
+</body></html>
