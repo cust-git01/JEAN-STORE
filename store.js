@@ -1,5 +1,5 @@
 import { db, auth } from './firebase-config.js';
-import { collection, getDocs, query, where, limit, orderBy } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { collection, getDocs, getDoc, doc, query, where, limit, orderBy } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 
 const $ = s => document.querySelector(s);
@@ -8,6 +8,9 @@ let products = [];
 let selectedProduct = null;
 let checkoutQty = 1;
 let paymentMethod = 'admin';
+let payClosed = false;
+const isCustom = p => Number(p?.price) === 0;
+const CUSTOM_MIN = 1000, CUSTOM_MAX = 10000000;
 
 function esc(v='') {
   return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -27,7 +30,7 @@ function card(p) {
         <p>${esc(p.description || 'Produk digital JEAN STORE')}</p>
       </div>
       <div class="product-bottom">
-        <strong>${rupiah(p.price)}</strong>
+        <strong>${isCustom(p) ? 'Harga bebas' : rupiah(p.price)}</strong>
         <button class="button button-primary buy-btn" data-buy="${esc(p.id)}" ${Number(p.stock)<=0?'disabled':''}>Beli sekarang</button>
       </div>
     </article>`;
@@ -79,6 +82,7 @@ function ensureModal() {
         <button type="button" id="qtyPlus" aria-label="Tambah jumlah">+</button>
         <span id="checkoutStock">Stok 0</span>
       </div>
+      <div id="customPriceBox" hidden><label class="checkout-label" for="checkoutCustom">Nominal yang ingin kamu beli (Rp)</label><input class="checkout-input" id="checkoutCustom" type="number" inputmode="numeric" min="1000" step="1000" placeholder="Contoh: 50000"><small class="muted">Minimal Rp1.000, maksimal Rp10.000.000.</small></div>
       <label class="checkout-label">Metode pembayaran</label>
       <div class="checkout-methods">
         <button type="button" class="checkout-method active" data-method="admin"><span class="method-icon">✉</span><span><b>Bayar Admin</b><small>Admin mengirim instruksi pembayaran</small></span><i>✓</i></button>
@@ -97,6 +101,7 @@ function ensureModal() {
   const modal = $('#checkoutModal');
   $('#checkoutClose').addEventListener('click', closeCheckout);
   modal.addEventListener('click', e=>{ if(e.target===modal) closeCheckout(); });
+  $('#checkoutCustom').addEventListener('input',()=>setQty(checkoutQty,false));
   $('#qtyMinus').addEventListener('click',()=>setQty(checkoutQty-1));
   $('#qtyPlus').addEventListener('click',()=>setQty(checkoutQty+1));
   $('#checkoutQty').addEventListener('input',e=>setQty(Number(e.target.value),false));
@@ -113,28 +118,42 @@ function setQty(value, updateInput=true) {
   const max = Math.min(50,Math.max(1,Number(selectedProduct.stock)||1));
   checkoutQty = Math.max(1,Math.min(max,Number.isFinite(value)?Math.floor(value):1));
   if (updateInput) $('#checkoutQty').value = checkoutQty;
-  $('#checkoutTotal').textContent = rupiah(Number(selectedProduct.price||0)*checkoutQty);
+  const unit = isCustom(selectedProduct) ? Number($('#checkoutCustom').value||0) : Number(selectedProduct.price||0);
+  $('#checkoutTotal').textContent = rupiah(unit*checkoutQty);
   $('#checkoutError').textContent = '';
 }
 
-function openCheckout(id) {
+async function openCheckout(id) {
   const p = products.find(x=>x.id===id);
   if (!p) return;
   if (!auth.currentUser) { location.href='./login.html?next=dashboard'; return; }
   if (Number(p.stock)<=0) return;
   selectedProduct=p; checkoutQty=1; paymentMethod='admin';
   ensureModal();
+  let st = {};
+  try { const ss = await getDoc(doc(db,'settings','store')); if (ss.exists()) st = ss.data(); } catch(e) {}
+  const allowed = { admin: st.payAdminEnabled !== false, balance: st.payBalanceEnabled !== false };
+  $('#checkoutModal').querySelectorAll('[data-method]').forEach(b => { b.hidden = !allowed[b.dataset.method]; });
+  paymentMethod = allowed.admin ? 'admin' : (allowed.balance ? 'balance' : '');
+  payClosed = !paymentMethod;
+  $('#checkoutSubmit').disabled = payClosed;
   $('#checkoutIcon').textContent=p.icon||'✦';
   $('#checkoutName').textContent=p.name||'Produk';
   $('#checkoutCategory').textContent=p.category||'Produk digital';
-  $('#checkoutUnitPrice').textContent=rupiah(p.price);
+  $('#checkoutUnitPrice').textContent=isCustom(p)?'Harga bebas':rupiah(p.price);
   $('#checkoutStock').textContent=`Stok ${Number(p.stock)||0}`;
   $('#checkoutQty').value='1';
   $('#checkoutVoucher').value='';
   $('#checkoutNote').value='';
   $('#checkoutError').textContent='';
-  $('#checkoutModal').querySelectorAll('[data-method]').forEach(b=>b.classList.toggle('active',b.dataset.method==='admin'));
+  $('#checkoutModal').querySelectorAll('[data-method]').forEach(b=>b.classList.toggle('active',b.dataset.method===paymentMethod));
+  const custom = isCustom(p);
+  $('#customPriceBox').hidden = !custom;
+  $('#checkoutCustom').value = '';
+  $('#checkoutModal').querySelector('label[for="checkoutQty"]').hidden = custom;
+  $('#checkoutModal').querySelector('.checkout-qty').hidden = custom;
   setQty(1);
+  if (payClosed) $('#checkoutError').textContent = 'Pembayaran sedang ditutup oleh admin. Coba lagi nanti.';
   $('#checkoutModal').classList.add('show');
   $('#checkoutModal').setAttribute('aria-hidden','false');
   document.body.classList.add('checkout-open');
@@ -152,7 +171,14 @@ async function submitCheckout() {
   const btn=$('#checkoutSubmit');
   const err=$('#checkoutError');
   if (!selectedProduct || !auth.currentUser) return;
-  const qty=Number($('#checkoutQty').value);
+  if (payClosed || !paymentMethod) { err.textContent='Pembayaran sedang ditutup oleh admin.'; return; }
+  const custom = isCustom(selectedProduct);
+  const customPrice = Number($('#checkoutCustom').value);
+  if (custom && (!Number.isInteger(customPrice) || customPrice < CUSTOM_MIN || customPrice > CUSTOM_MAX)) {
+    err.textContent = 'Isi nominal antara Rp1.000 dan Rp10.000.000.';
+    return;
+  }
+  const qty = custom ? 1 : Number($('#checkoutQty').value);
   const stock=Number(selectedProduct.stock)||0;
   if (!Number.isInteger(qty)||qty<1||qty>50||qty>stock) {
     err.textContent='Jumlah tidak valid atau stok tidak mencukupi.';
@@ -168,6 +194,7 @@ async function submitCheckout() {
       body:JSON.stringify({
         productId:selectedProduct.id,
         quantity:qty,
+        customPrice: custom ? customPrice : undefined,
         paymentMethod,
         voucherCode:$('#checkoutVoucher').value.trim(),
         note:$('#checkoutNote').value.trim()
@@ -176,12 +203,12 @@ async function submitCheckout() {
     const data=await response.json().catch(()=>({}));
     if (!response.ok) throw new Error(data.error||data.message||`Permintaan gagal (${response.status}).`);
     closeCheckout();
-    alert(`Pesanan berhasil dibuat!\nID: ${data.orderId||data.id||'-'}\nTotal: ${rupiah(data.total??Number(selectedProduct.price)*qty)}`);
+    alert(`Pesanan berhasil dibuat!\nID: ${data.orderId||data.id||'-'}\nTotal: ${rupiah(data.total??(custom?customPrice:Number(selectedProduct.price)*qty))}`);
     location.href='./dashboard.html#orders';
   } catch(e) {
     err.textContent=e.message||'Pesanan gagal dibuat. Coba lagi.';
   } finally {
-    btn.disabled=false; btn.innerHTML='Konfirmasi pesanan <span>↗</span>';
+    btn.disabled=payClosed; btn.innerHTML='Konfirmasi pesanan <span>↗</span>';
   }
 }
 
