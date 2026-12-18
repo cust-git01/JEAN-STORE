@@ -147,6 +147,7 @@ setProductCategory(p?.category || 'Nokos');
   $('#productActive').checked = p?.active ?? true;
 
   $('#productImage').value = '';
+  pickedImage = null;
 
   $('#productImagePreview').hidden = !p?.imageUrl;
   if (p?.imageUrl) {
@@ -158,6 +159,28 @@ setProductCategory(p?.category || 'Nokos');
 }
 
 $('#addProduct').onclick = () => editProduct(null);
+
+// Gambar hasil decode <img> preview -> WebP lewat canvas.
+// Cara ini tidak perlu membaca ulang File dari galeri (yang sering gagal di Android).
+var pickedImage = null;
+var pickedReady = Promise.resolve();
+
+async function imgToFile(img, name) {
+  const w0 = img.naturalWidth, h0 = img.naturalHeight;
+  if (!w0 || !h0) throw Error('gambar kosong');
+  const scale = Math.min(1, 2400 / Math.max(w0, h0));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(w0 * scale);
+  canvas.height = Math.round(h0 * scale);
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  for (const q of [0.9, 0.8, 0.7, 0.6]) {
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/webp', q));
+    if (blob && blob.size <= CLD_SAFE_BYTES) {
+      return new File([blob], name.replace(/\.\w+$/, '') + '.webp', { type: 'image/webp' });
+    }
+  }
+  throw Error('gagal kompres');
+}
 
 $('#productImage').addEventListener('change', () => {
   const file = $('#productImage').files[0];
@@ -175,8 +198,18 @@ $('#productImage').addEventListener('change', () => {
     return;
   }
 
+  pickedImage = null;
   const pv = $('#productImagePreviewImg');
-  pv.onerror = () => toast('Foto ini tidak bisa dibuka browser (rusak/belum terunduh). Pilih foto lain atau simpan ulang dulu.', 8000);
+  pickedReady = new Promise(resolve => {
+    pv.onload = async () => {
+      try { pickedImage = await imgToFile(pv, file.name); } catch (e) { pickedImage = null; }
+      resolve();
+    };
+    pv.onerror = () => {
+      toast('Foto ini tidak bisa dibuka browser (rusak/belum terunduh). Pilih foto lain atau simpan ulang dulu.', 8000);
+      resolve();
+    };
+  });
   pv.src = URL.createObjectURL(file);
   $('#productImagePreview').hidden = false;
 });
@@ -214,7 +247,8 @@ $('#productForm').addEventListener('submit', async e => {
       }
 
       toast('Sedang menyiapkan & mengunggah foto...');
-      const ready = await shrinkImage(file);
+      await pickedReady;
+      const ready = pickedImage || await shrinkImage(file);
       let result;
       try { result = await uploadProductImage(ready); }
       catch (upErr) { throw Error('[UPLOAD FOTO] ' + upErr.message); }
@@ -238,6 +272,7 @@ $('#productForm').addEventListener('submit', async e => {
 
     e.target.reset();
     setProductCategory('Nokos');
+    pickedImage = null;
     $('#productId').value = '';
     $('#productImagePreview').hidden = true;
     editingProduct = null;
